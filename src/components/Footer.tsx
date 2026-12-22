@@ -1,5 +1,33 @@
 import Link from "next/link";
-import { Bus, Mail, MapPin, Phone } from "lucide-react";
+import { Bus, Globe, Mail, MapPin, Phone } from "lucide-react";
+
+const SOCIAL_LINKS = [
+  {
+    name: "GitHub",
+    label: "GH",
+    href: "https://github.com/asif213067",
+  },
+  {
+    name: "LinkedIn",
+    label: "in",
+    href: "https://www.linkedin.com/in/asif-hosen/",
+  },
+  {
+    name: "Portfolio",
+    label: "web",
+    href: "https://asif-hosen.vercel.app/",
+  },
+  {
+    name: "Facebook",
+    label: "f",
+    href: "https://www.facebook.com/",
+  },
+  {
+    name: "Twitter / X",
+    label: "X",
+    href: "https://x.com/",
+  },
+] as const;
 
 export function Footer() {
   return (
@@ -21,13 +49,22 @@ export function Footer() {
               64 districts with verified operators and official counter fares.
             </p>
             <div className="mt-4 flex items-center gap-2">
-              {["f", "X", "ig", "in"].map((label) => (
-                <span
-                  key={label}
-                  className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-border bg-background text-xs font-semibold text-foreground"
+              {SOCIAL_LINKS.map((item) => (
+                <a
+                  key={item.name}
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={item.name}
+                  title={item.name}
+                  className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-border bg-background text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
                 >
-                  {label}
-                </span>
+                  {item.label === "web" ? (
+                    <Globe className="h-3.5 w-3.5" />
+                  ) : (
+                    item.label
+                  )}
+                </a>
               ))}
             </div>
           </div>
