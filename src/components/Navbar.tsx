@@ -43,7 +43,7 @@ export function Navbar() {
     { label: "Home", href: "/" },
     { label: "Book Tickets", href: "/trips" },
     { label: "Bus Operators", href: "/operators" },
-    { label: "About", href: "/#travel-with-us" },
+    { label: "About", href: "/about" },
   ];
 
   return (
