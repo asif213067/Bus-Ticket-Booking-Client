@@ -10,7 +10,7 @@ const FEATURED_SLUGS = [
   "green-line-paribahan",
   "hanif-enterprise",
   "desh-travels",
-  "shohag-paribahan",
+  "shohagh-paribahan",
 ] as const;
 
 const BADGE_CLASSES = [
@@ -43,7 +43,12 @@ export function FeaturedOperators() {
         const featured = FEATURED_SLUGS.map((slug) => bySlug.get(slug)).filter(
           (item): item is PublicCompanySummary => Boolean(item),
         );
-        setOperators(featured.length > 0 ? featured : all.slice(0, 4));
+        const featuredIds = new Set(featured.map((c) => c._id));
+        const filled = [
+          ...featured,
+          ...all.filter((c) => !featuredIds.has(c._id)),
+        ].slice(0, 4);
+        setOperators(filled);
       })
       .catch(() => {
         if (active) setOperators([]);
