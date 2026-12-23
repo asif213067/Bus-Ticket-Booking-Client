@@ -3,13 +3,27 @@ import type {
   BookingRecord,
   LocationItem,
   PaymentMethod,
+  PublicCompanyDetail,
+  PublicCompanySummary,
   TripDetail,
   TripSummary,
   UserProfile,
 } from "@/types/booking";
 
+const configuredApiBaseUrl = process.env.NEXT_PUBLIC_SERVER_BASE_URL?.trim().replace(
+  /\/+$/,
+  "",
+);
+
+if (!configuredApiBaseUrl && process.env.NODE_ENV === "production") {
+  console.warn(
+    "[Pathik Config Warning] NEXT_PUBLIC_SERVER_BASE_URL is not set for this production build. Set it in Vercel Environment Variables to your deployed Render backend URL.",
+  );
+}
+
 export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_SERVER_BASE_URL || "http://localhost:5000";
+  configuredApiBaseUrl ||
+  (process.env.NODE_ENV === "production" ? "" : "http://localhost:5000");
 
 interface ApiResponse<T> {
   success: boolean;
@@ -35,6 +49,12 @@ export async function apiFetch<T>(
       throw new Error("Please sign in to continue.");
     }
     reqHeaders.set("Authorization", `Bearer ${token}`);
+  }
+
+  if (!API_BASE_URL) {
+    throw new Error(
+      "Backend API URL is not configured (NEXT_PUBLIC_SERVER_BASE_URL).",
+    );
   }
 
   const res = await fetch(`${API_BASE_URL}${path}`, {
@@ -120,4 +140,18 @@ export function fetchBookingTicket(bookingId: string) {
 
 export function fetchBookingById(bookingId: string) {
   return apiFetch<BookingRecord>(`/api/bookings/${bookingId}`, { auth: true });
+}
+
+export function fetchPublicCompanies(params?: { search?: string; coachType?: string }) {
+  const qs = new URLSearchParams();
+  if (params?.search) qs.set("search", params.search);
+  if (params?.coachType) qs.set("coachType", params.coachType);
+  const query = qs.toString();
+  return apiFetch<PublicCompanySummary[]>(
+    `/api/companies/public${query ? `?${query}` : ""}`,
+  );
+}
+
+export function fetchPublicCompanyById(idOrSlug: string) {
+  return apiFetch<PublicCompanyDetail>(`/api/companies/public/${idOrSlug}`);
 }

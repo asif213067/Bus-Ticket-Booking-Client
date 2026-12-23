@@ -5,8 +5,6 @@ import {
   Bus,
   CalendarCheck,
   Camera,
-  CheckCircle2,
-  Clock,
   CreditCard,
   MapPin,
   QrCode,
@@ -14,93 +12,9 @@ import {
   ShieldCheck,
   Ticket,
 } from "lucide-react";
+import { FeaturedOperators } from "@/components/FeaturedOperators";
+import { PopularCorridors } from "@/components/PopularCorridors";
 import { SearchForm } from "@/components/SearchForm";
-
-const POPULAR_CORRIDORS = [
-  {
-    route: "Dhaka → Rajshahi",
-    bn: "ঢাকা → রাজশাহী",
-    fare: "৳ 650",
-    duration: "5h 45m avg",
-    coaches: "32 daily coaches",
-    operators: "Desh Travels, Hanif, Grameen Travels",
-  },
-  {
-    route: "Dhaka → Chattogram",
-    bn: "ঢাকা → চট্টগ্রাম",
-    fare: "৳ 700",
-    duration: "5h 30m avg",
-    coaches: "48 daily coaches",
-    operators: "Green Line, Shohag, Saudia Coach",
-  },
-  {
-    route: "Dhaka → Sylhet",
-    bn: "ঢাকা → সিলেট",
-    fare: "৳ 650",
-    duration: "5h 15m avg",
-    coaches: "28 daily coaches",
-    operators: "Ena Transport, London Express, Hanif",
-  },
-  {
-    route: "Dhaka → Pabna",
-    bn: "ঢাকা → পাবনা",
-    fare: "৳ 550",
-    duration: "4h 30m avg",
-    coaches: "22 daily coaches",
-    operators: "Pabna Express, Sarkar Travels, Shyamoli",
-  },
-  {
-    route: "Dhaka → Bogura",
-    bn: "ঢাকা → বগুড়া",
-    fare: "৳ 580",
-    duration: "4h 45m avg",
-    coaches: "30 daily coaches",
-    operators: "SR Travels, Shah Fateh Ali, TR Travels",
-  },
-  {
-    route: "Rajshahi → Chattogram",
-    bn: "রাজশাহী → চট্টগ্রাম",
-    fare: "৳ 1,350",
-    duration: "10h 30m avg",
-    coaches: "Night Sleeper & AC Business",
-    operators: "Desh Travels, Hanif",
-  },
-];
-
-const OPERATORS = [
-  {
-    initials: "GL",
-    badgeBg: "bg-secondary-container text-on-secondary-container",
-    name: "Green Line Paribahan",
-    desc: "Flagship Scania & double-decker intercity coaches with lounge boarding.",
-    cities: "Dhaka, Chattogram, Sylhet",
-    tags: ["AC", "Sleeper", "Business Class"],
-  },
-  {
-    initials: "HE",
-    badgeBg: "bg-primary text-primary-foreground",
-    name: "Hanif Enterprise",
-    desc: "High-frequency nationwide departures from major Dhaka terminals.",
-    cities: "64 Districts Coverage",
-    tags: ["AC", "Non-AC", "Sleeper"],
-  },
-  {
-    initials: "DT",
-    badgeBg: "bg-tertiary-container text-on-tertiary-container",
-    name: "Desh Travels",
-    desc: "Modern Hyundai Universe & sleeper coaches serving western corridors.",
-    cities: "Dhaka, Rajshahi, Chattogram",
-    tags: ["AC", "Non-AC", "Business Class"],
-  },
-  {
-    initials: "SP",
-    badgeBg: "bg-secondary-container text-on-secondary-container",
-    name: "Shohag Paribahan",
-    desc: "Trusted AC Business Class & punctual express highway service.",
-    cities: "Dhaka, Chattogram, Khulna",
-    tags: ["AC", "Non-AC", "Business Class"],
-  },
-];
 
 const FEATURES = [
   {
@@ -261,54 +175,7 @@ export default function HomePage() {
           </Link>
         </div>
 
-        <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {POPULAR_CORRIDORS.map((item) => (
-            <div
-              key={item.route}
-              className="flex flex-col justify-between rounded-[8px] border border-border bg-card p-5 transition-colors hover:border-[#173B63] dark:hover:border-[#93C5FD]"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="text-base font-semibold text-foreground">
-                      {item.route}
-                    </h3>
-                    <p className="mt-0.5 text-xs text-[#64748B] dark:text-[#A7B4C6]">
-                      {item.bn}
-                    </p>
-                  </div>
-                  <span className="shrink-0 text-sm font-bold text-[#173B63] tabular-nums dark:text-[#93C5FD]">
-                    From {item.fare}
-                  </span>
-                </div>
-
-                <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-[#475569] dark:text-[#A7B4C6]">
-                  <span className="inline-flex items-center gap-1">
-                    <Clock className="h-3.5 w-3.5" />
-                    {item.duration}
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <Bus className="h-3.5 w-3.5" />
-                    {item.coaches}
-                  </span>
-                </div>
-              </div>
-
-              <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3 text-xs">
-                <span className="truncate text-[#64748B] dark:text-[#A7B4C6]">
-                  {item.operators}
-                </span>
-                <Link
-                  href="/trips"
-                  className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#0F766E] hover:underline dark:text-[#2DD4BF]"
-                >
-                  <span>View Buses</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-            </div>
-          ))}
-        </div>
+        <PopularCorridors />
       </section>
 
       {/* 3. Travel with Trusted Bus Operators */}
@@ -327,7 +194,7 @@ export default function HomePage() {
             </p>
           </div>
           <Link
-            href="/trips"
+            href="/operators"
             className="inline-flex items-center gap-1 text-sm font-semibold text-[#173B63] hover:underline dark:text-[#93C5FD]"
           >
             <span>View All Bus Operators</span>
@@ -335,59 +202,7 @@ export default function HomePage() {
           </Link>
         </div>
 
-        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {OPERATORS.map((op) => (
-            <div
-              key={op.name}
-              className="flex flex-col justify-between rounded-[8px] border border-border bg-card p-5 transition-colors hover:border-[#173B63] dark:hover:border-[#93C5FD]"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-2">
-                  <span
-                    className={`flex h-10 w-10 items-center justify-center rounded-[6px] text-sm font-bold ${op.badgeBg}`}
-                  >
-                    {op.initials}
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-[4px] bg-success-container px-2 py-0.5 text-[11px] font-semibold text-on-success-container">
-                    <CheckCircle2 className="h-3 w-3" />
-                    Verified
-                  </span>
-                </div>
-
-                <h3 className="mt-4 text-base font-semibold text-foreground">
-                  {op.name}
-                </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#475569] dark:text-[#A7B4C6]">
-                  {op.desc}
-                </p>
-
-                <div className="mt-3 flex items-center gap-1.5 text-xs text-[#64748B] dark:text-[#A7B4C6]">
-                  <MapPin className="h-3.5 w-3.5 shrink-0" />
-                  <span>{op.cities}</span>
-                </div>
-
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {op.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-[4px] bg-muted px-2 py-0.5 text-[11px] font-medium text-[#475569] dark:text-[#A7B4C6]"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <Link
-                href="/trips"
-                className="mt-5 inline-flex h-9 items-center justify-center gap-1.5 rounded-[6px] border border-border bg-card text-xs font-semibold text-[#0F766E] transition-colors hover:border-[#0F766E] hover:bg-muted dark:text-[#2DD4BF]"
-              >
-                <span>View Buses</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-          ))}
-        </div>
+        <FeaturedOperators />
       </section>
 
       {/* 4. Travel With Us */}

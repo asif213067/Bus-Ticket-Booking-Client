@@ -1,9 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { ArrowLeft, Bus, Clock, MapPin, ShieldCheck } from "lucide-react";
-import Link from "next/link";
+import { ArrowLeft, ArrowRight, BookmarkCheck, MapPin } from "lucide-react";
 import { SeatMap } from "@/components/SeatMap";
 import { Button } from "@/components/ui/button";
 import { fetchTripById } from "@/lib/api";
@@ -13,7 +13,6 @@ import {
   formatBusCategory,
   formatDhakaDate,
   formatDhakaTime,
-  formatDuration,
 } from "@/lib/format";
 import type { TripDetail } from "@/types/booking";
 
@@ -42,7 +41,6 @@ function TripDetailsContent() {
         setBoardingPoint(defaultBp);
         setDroppingPoint(defaultDp);
 
-        // Restore previously selected seats if returning from login/register
         try {
           const saved = sessionStorage.getItem(PENDING_CHECKOUT_KEY);
           if (saved) {
@@ -67,7 +65,7 @@ function TripDetailsContent() {
           // ignore invalid sessionStorage
         }
       })
-      .catch((err: Error) => setError(err.message || "Failed to load trip details."))
+      .catch((err: Error) => setError(err.message || "Failed to load seat map."))
       .finally(() => setLoading(false));
   }, [params.id]);
 
@@ -79,24 +77,24 @@ function TripDetailsContent() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-6xl px-4 py-12 text-center text-sm text-slate-500">
-        Loading trip details and live seat map...
+      <div className="mx-auto max-w-7xl px-4 py-12 text-center text-sm text-muted-foreground">
+        Loading seat layout and live availability...
       </div>
     );
   }
 
   if (error || !trip) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-12">
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-700">
+      <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
+        <div className="rounded-[8px] border border-destructive/40 bg-destructive/10 p-6 text-sm text-destructive">
           {error || "Trip not found."}
         </div>
         <Link
-          href="/trips"
-          className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-teal-700 hover:underline"
+          href="/search"
+          className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to trips
+          Back to results
         </Link>
       </div>
     );
@@ -108,6 +106,15 @@ function TripDetailsContent() {
   const subtotalFare = selectedSeatObjects.reduce((sum, s) => sum + s.fare, 0);
   const serviceCharge = Math.round(subtotalFare * 0.02);
   const totalAmount = subtotalFare + serviceCharge;
+
+  const boardingList =
+    trip.boardingPoints.length > 0
+      ? trip.boardingPoints
+      : [{ location: trip.route.origin, time: trip.departureTime }];
+  const droppingList =
+    trip.droppingPoints.length > 0
+      ? trip.droppingPoints
+      : [{ location: trip.route.destination, time: trip.arrivalTime }];
 
   const handleProceed = () => {
     if (selectedSeats.length === 0) return;
@@ -131,69 +138,52 @@ function TripDetailsContent() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
       <Link
-        href="/trips"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-teal-700"
+        href={`/search?origin=${trip.route.origin._id}&destination=${trip.route.destination._id}&journeyDate=${trip.journeyDate}`}
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-on-surface-variant transition-colors hover:text-primary sm:text-sm"
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to search results
+        <span>Back to Results</span>
       </Link>
 
-      {/* Trip Summary Header */}
-      <div className="mt-4 rounded-xl border border-slate-200 bg-white p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold text-slate-900">
-                {trip.company.name}
-              </h1>
-              {trip.company.isVerified && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  Verified
-                </span>
-              )}
-              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
-                {formatBusCategory(trip.busCategory)}
-              </span>
-            </div>
-            <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-600">
-              <Bus className="h-4 w-4 text-teal-700" />
-              {trip.bus.name} ({trip.bus.busNumber}) · {trip.route.origin.city} →{" "}
-              {trip.route.destination.city}
-            </p>
-            {trip.bus.amenities.length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {trip.bus.amenities.map((a) => (
-                  <span
-                    key={a}
-                    className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600"
-                  >
-                    {a}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="text-left sm:text-right">
-            <div className="text-sm font-semibold text-slate-900">
-              {formatDhakaDate(trip.journeyDate)}
-            </div>
-            <div className="mt-0.5 flex items-center gap-2 text-sm text-slate-600 sm:justify-end">
-              <span>{formatDhakaTime(trip.departureTime)}</span>
-              <span className="flex items-center gap-1 text-xs text-slate-400">
-                <Clock className="h-3.5 w-3.5" />
-                {formatDuration(trip.departureTime, trip.arrivalTime)}
-              </span>
-              <span>{formatDhakaTime(trip.arrivalTime)}</span>
-            </div>
-          </div>
-        </div>
+      {/* Page Heading */}
+      <div className="mt-3">
+        <h1 className="text-2xl font-bold tracking-[-0.25px] text-foreground sm:text-[28px]">
+          Select Your Seats · {trip.route.origin.city} → {trip.route.destination.city}
+        </h1>
+        <p className="mt-1 text-xs text-on-surface-variant sm:text-sm">
+          {formatDhakaDate(trip.journeyDate)} ·{" "}
+          {formatDhakaTime(trip.departureTime)} Departure ·{" "}
+          {boardingList[0]?.location.name}
+        </p>
       </div>
 
-      {/* Seat Map + Checkout Summary */}
+      {/* Legend Bar */}
+      <div className="mt-5 flex flex-wrap items-center gap-4 rounded-[8px] border border-border bg-card px-4 py-3 text-xs font-medium text-on-surface-variant">
+        <span className="flex items-center gap-2">
+          <span className="h-4 w-4 rounded-[4px] border border-border bg-card dark:bg-surface-elevated" />
+          Available
+        </span>
+        <span className="flex items-center gap-2">
+          <span className="h-4 w-4 rounded-[4px] bg-primary" />
+          Selected
+        </span>
+        <span className="flex items-center gap-2">
+          <span className="h-4 w-4 rounded-[4px] border border-amber-400/70 bg-tertiary-container" />
+          Reserved (Hold)
+        </span>
+        <span className="flex items-center gap-2">
+          <span className="h-4 w-4 rounded-[4px] border border-border bg-muted" />
+          Booked
+        </span>
+        <span className="flex items-center gap-2">
+          <span className="h-4 w-4 rounded-[4px] border border-destructive/50 bg-destructive/15" />
+          Locked (Counter)
+        </span>
+      </div>
+
+      {/* Seat Map + Booking Summary */}
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="lg:col-span-7">
           {trip.bus.seatLayout ? (
@@ -202,89 +192,129 @@ function TripDetailsContent() {
               seatInventory={trip.seatInventory}
               selectedCodes={selectedSeats}
               onToggleSeat={toggleSeat}
+              title={`${trip.company.name} · ${formatBusCategory(trip.busCategory)} (${trip.totalSeats} ${
+                trip.busCategory === "ac_sleeper" ? "Berths" : "Seats"
+              })`}
+              farePerSeat={trip.baseFare}
             />
           ) : (
-            <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
+            <div className="rounded-[8px] border border-border bg-card p-6 text-sm text-muted-foreground">
               Seat layout not configured for this bus.
             </div>
           )}
         </div>
 
         <div className="lg:col-span-5">
-          <div className="sticky top-24 rounded-xl border border-slate-200 bg-white p-5">
-            <h2 className="text-base font-bold text-slate-900">
-              Booking Summary
-            </h2>
+          <div className="sticky top-24 rounded-[8px] border border-border bg-card p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-foreground">
+                Booking Summary
+              </h2>
+              <span className="rounded-[4px] bg-tertiary-container px-2.5 py-0.5 text-[11px] font-semibold text-on-tertiary-container">
+                Deadline: {trip.company.reservationPaymentDeadlineHours ?? 48}h
+              </span>
+            </div>
 
-            <div className="mt-4 space-y-3">
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600 uppercase">
-                  <MapPin className="h-3.5 w-3.5 text-teal-700" />
+                <label className="mb-1 flex items-center gap-1 text-xs font-semibold text-on-surface-variant">
+                  <MapPin className="h-3.5 w-3.5 text-secondary" />
                   Boarding Point
                 </label>
                 <select
                   value={boardingPoint}
                   onChange={(e) => setBoardingPoint(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-600"
+                  className="h-10 w-full rounded-[6px] border border-border bg-card px-2.5 text-xs text-foreground outline-none focus:border-primary"
                 >
-                  {trip.boardingPoints.map((bp) => (
+                  {boardingList.map((bp) => (
                     <option key={bp.location._id} value={bp.location._id}>
-                      {bp.location.city} — {bp.location.name}
+                      {bp.location.name} ({formatDhakaTime(bp.time || trip.departureTime)})
                     </option>
                   ))}
                 </select>
               </div>
 
               <div>
-                <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600 uppercase">
-                  <MapPin className="h-3.5 w-3.5 text-amber-600" />
+                <label className="mb-1 flex items-center gap-1 text-xs font-semibold text-on-surface-variant">
+                  <MapPin className="h-3.5 w-3.5 text-accent" />
                   Dropping Point
                 </label>
                 <select
                   value={droppingPoint}
                   onChange={(e) => setDroppingPoint(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-600"
+                  className="h-10 w-full rounded-[6px] border border-border bg-card px-2.5 text-xs text-foreground outline-none focus:border-primary"
                 >
-                  {trip.droppingPoints.map((dp) => (
+                  {droppingList.map((dp) => (
                     <option key={dp.location._id} value={dp.location._id}>
-                      {dp.location.city} — {dp.location.name}
+                      {dp.location.name} ({formatDhakaTime(dp.time || trip.arrivalTime)})
                     </option>
                   ))}
                 </select>
               </div>
             </div>
 
-            <div className="mt-5 border-t border-slate-100 pt-4">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-slate-600">Selected Seats</span>
-                <span className="font-semibold text-slate-900">
+            <div className="mt-5 space-y-2 border-t border-border pt-4 text-sm">
+              <div className="flex items-center justify-between">
+                <span className="text-on-surface-variant">Selected Seats</span>
+                <span className="font-mono font-semibold text-foreground">
                   {selectedSeats.length > 0 ? selectedSeats.join(", ") : "None"}
                 </span>
               </div>
-              <div className="mt-2 flex items-center justify-between text-sm">
-                <span className="text-slate-600">Ticket Fare</span>
-                <span className="text-slate-900">{formatBDT(subtotalFare)}</span>
+              <div className="flex items-center justify-between">
+                <span className="text-on-surface-variant">Ticket Fare</span>
+                <span className="text-foreground tabular-nums">
+                  {formatBDT(subtotalFare)}
+                </span>
               </div>
-              <div className="mt-1.5 flex items-center justify-between text-sm">
-                <span className="text-slate-600">Service Charge (2%)</span>
-                <span className="text-slate-900">{formatBDT(serviceCharge)}</span>
+              <div className="flex items-center justify-between">
+                <span className="text-on-surface-variant">Platform Service Fee</span>
+                <span className="text-foreground tabular-nums">
+                  {formatBDT(serviceCharge)}
+                </span>
               </div>
-              <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-base font-bold">
-                <span className="text-slate-900">Total Payable</span>
-                <span className="text-teal-700">{formatBDT(totalAmount)}</span>
+              <div className="flex items-center justify-between border-t border-border pt-3 text-base font-bold">
+                <span className="text-foreground">Total Payable</span>
+                <span className="text-xl text-foreground tabular-nums">
+                  {formatBDT(totalAmount)}
+                </span>
               </div>
             </div>
 
-            <Button
-              type="button"
-              disabled={selectedSeats.length === 0}
-              onClick={handleProceed}
-              className="mt-5 h-11 w-full bg-teal-700 text-white hover:bg-teal-800 disabled:opacity-50"
-            >
-              {session?.user
-                ? "Continue to Checkout"
-                : "Sign In to Continue Checkout"}
-            </Button>
+            <div className="mt-4 rounded-[6px] border border-border bg-surface-low p-3 text-[11px] leading-relaxed text-on-surface-variant dark:bg-surface-elevated">
+              <div className="font-semibold text-foreground">
+                Cancellation &amp; Refund Policy
+              </div>
+              90% refund if cancelled 24+ hours before departure; 75% between 12–24
+              hours; 50% between 2–12 hours; non-refundable within 2 hours of
+              departure.
+            </div>
+
+            <div className="mt-5 space-y-2.5">
+              <Button
+                type="button"
+                disabled={selectedSeats.length === 0}
+                onClick={handleProceed}
+                className="h-11 w-full rounded-[6px] bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+              >
+                <span>
+                  {session?.user
+                    ? "Continue to Checkout"
+                    : "Sign In to Continue Checkout"}
+                </span>
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                disabled={selectedSeats.length === 0}
+                onClick={handleProceed}
+                className="h-10 w-full rounded-[6px] border-border bg-card text-xs font-semibold text-foreground hover:border-primary hover:text-primary disabled:opacity-50"
+              >
+                <BookmarkCheck className="h-4 w-4" />
+                <span>Reserve Seat</span>
+              </Button>
+            </div>
           </div>
         </div>
       </div>
@@ -296,8 +326,8 @@ export default function TripDetailsPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-6xl px-4 py-12 text-center text-sm text-slate-500">
-          Loading trip details...
+        <div className="mx-auto max-w-7xl px-4 py-12 text-center text-sm text-muted-foreground">
+          Loading seat plan...
         </div>
       }
     >

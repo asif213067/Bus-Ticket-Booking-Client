@@ -99,6 +99,7 @@ export interface TripSummary {
   totalSeats: number;
   availableSeats: number;
   status: "scheduled" | "boarding" | "departed" | "completed" | "cancelled";
+  isDemo?: boolean;
 }
 
 export interface TripDetail extends TripSummary {
@@ -165,4 +166,65 @@ export interface UserProfile {
   phone?: string;
   role: "passenger" | "operator" | "admin";
   demoBalance?: number;
+}
+
+export type PublicCoachType = "AC" | "Non-AC" | "Sleeper" | "Business Class";
+
+export interface PublicCompanySummary {
+  _id: string;
+  name: string;
+  slug: string;
+  email: string;
+  phone: string;
+  address?: string;
+  website?: string;
+  counters?: string[];
+  description?: string;
+  logo?: string;
+  isVerified: boolean;
+  fleetCount: number;
+  routeCount: number;
+  activeTripCount: number;
+  coachTypes: PublicCoachType[];
+  coverageCities: string[];
+}
+
+export interface PublicCompanyDetail {
+  _id: string;
+  name: string;
+  slug: string;
+  email: string;
+  phone: string;
+  address?: string;
+  website?: string;
+  counters?: string[];
+  description?: string;
+  logo?: string;
+  licenseNumber?: string;
+  isVerified: boolean;
+  reservationPaymentDeadlineHours?: number;
+  coachTypes: PublicCoachType[];
+  coverageCities: string[];
+  fleet: {
+    totalBuses: number;
+    buses: Array<{
+      _id: string;
+      name: string;
+      busNumber: string;
+      category: BusCategory;
+      totalSeats: number;
+      amenities: string[];
+      seatLayoutName?: string;
+    }>;
+  };
+  routes: Array<{
+    _id: string;
+    name: string;
+    origin: { _id: string; name: string; city: string; district?: string };
+    destination: { _id: string; name: string; city: string; district?: string };
+    distanceKm?: number;
+    estimatedDurationMinutes?: number;
+  }>;
+  activeTripCount: number;
+  upcomingTrips: TripSummary[];
 }

@@ -84,7 +84,7 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/#operators" className="hover:text-[#173B63] dark:hover:text-[#93C5FD]">
+                <Link href="/operators" className="hover:text-[#173B63] dark:hover:text-[#93C5FD]">
                   Bus Operators
                 </Link>
               </li>

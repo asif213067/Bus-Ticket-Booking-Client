@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Armchair, BedDouble, DoorOpen, Footprints, Gauge } from "lucide-react";
+import { DoorOpen, Footprints, Gauge } from "lucide-react";
 import type { BusSeatLayout, DeckName, TripSeat } from "@/types/booking";
 import { formatBDT } from "@/lib/format";
 
@@ -10,6 +10,8 @@ interface SeatMapProps {
   seatInventory: TripSeat[];
   selectedCodes: string[];
   onToggleSeat: (code: string) => void;
+  title?: string;
+  farePerSeat?: number;
 }
 
 export function SeatMap({
@@ -17,6 +19,8 @@ export function SeatMap({
   seatInventory,
   selectedCodes,
   onToggleSeat,
+  title,
+  farePerSeat,
 }: SeatMapProps) {
   const [activeDeck, setActiveDeck] = useState<DeckName>(
     seatLayout.decks[0]?.deck || "lower",
@@ -28,167 +32,203 @@ export function SeatMap({
 
   if (!currentDeck) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
+      <div className="rounded-[8px] border border-border bg-card p-6 text-sm text-muted-foreground">
         Seat layout unavailable.
       </div>
     );
   }
 
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-        <div>
-          <h2 className="text-base font-bold text-slate-900">
-            Select Seats / Berths
-          </h2>
-          <p className="text-xs text-slate-500">
-            {seatLayout.name || "Bus Seat Layout"} · Click available seats to select
-          </p>
-        </div>
+  const deckBookableSeats = currentDeck.cells.filter((c) => c.isBookable && c.code);
+  const firstCode = deckBookableSeats[0]?.code;
+  const lastCode = deckBookableSeats[deckBookableSeats.length - 1]?.code;
+  const isSleeperDeck = deckBookableSeats.some(
+    (c) => c.type === "single_berth" || c.type === "double_berth",
+  );
 
-        {seatLayout.totalDecks > 1 && (
-          <div className="flex rounded-lg border border-slate-200 bg-slate-50 p-1">
-            {seatLayout.decks.map((d) => (
-              <button
-                key={d.deck}
-                type="button"
-                onClick={() => setActiveDeck(d.deck)}
-                className={`rounded-md px-3 py-1.5 text-xs font-semibold capitalize transition ${
-                  currentDeck.deck === d.deck
-                    ? "bg-teal-700 text-white"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                {d.deck} Deck
-              </button>
-            ))}
-          </div>
+  // Separate front structural row (row 1 if it has driver/door) from passenger rows
+  const row1Cells = currentDeck.cells.filter((c) => c.row === 1);
+  const hasFrontHeaderRow = row1Cells.some(
+    (c) => c.type === "driver" || c.type === "door" || c.type === "stairs",
+  );
+  const startRow = hasFrontHeaderRow ? 2 : 1;
+
+  return (
+    <div className="rounded-[8px] border border-border bg-card p-5 sm:p-6">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+        <h2 className="text-sm font-bold text-foreground sm:text-base">
+          {title || seatLayout.name || "Bus Seat Layout"}
+        </h2>
+        {farePerSeat !== undefined && (
+          <span className="text-xs font-semibold text-primary tabular-nums sm:text-sm">
+            {formatBDT(farePerSeat)} / {isSleeperDeck ? "berth" : "seat"}
+          </span>
         )}
       </div>
 
-      {/* Legend */}
-      <div className="mt-4 flex flex-wrap gap-3 text-xs text-slate-600">
-        <span className="flex items-center gap-1.5">
-          <span className="h-4 w-4 rounded border border-teal-600 bg-white" />
-          Available
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="h-4 w-4 rounded bg-teal-700" />
-          Selected
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="h-4 w-4 rounded border border-amber-300 bg-amber-100" />
-          Reserved
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="h-4 w-4 rounded bg-slate-200" />
-          Booked
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="h-4 w-4 rounded border border-rose-200 bg-rose-100" />
-          Locked
-        </span>
-      </div>
+      {/* Multi-Deck Tabs (AC Sleeper Lower / Upper Deck) */}
+      {seatLayout.totalDecks > 1 && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+          <div className="flex items-center gap-2">
+            {seatLayout.decks.map((d) => {
+              const active = currentDeck.deck === d.deck;
+              return (
+                <button
+                  key={d.deck}
+                  type="button"
+                  onClick={() => setActiveDeck(d.deck)}
+                  className={`rounded-[6px] px-4 py-2 text-xs font-semibold capitalize transition-colors ${
+                    active
+                      ? "bg-[#B91C1C] text-white dark:bg-[#FCA5A5] dark:text-[#450A0A]"
+                      : "border border-border bg-surface-low text-on-surface-variant hover:text-foreground dark:bg-surface-elevated"
+                  }`}
+                >
+                  {d.deck} Deck
+                </button>
+              );
+            })}
+          </div>
 
-      {/* Grid */}
+          <span className="text-xs font-medium text-on-surface-variant">
+            Showing {currentDeck.deck === "lower" ? "Lower" : "Upper"} Deck (
+            {deckBookableSeats.length} {isSleeperDeck ? "Berths" : "Seats"}
+            {firstCode && lastCode ? ` · ${firstCode} to ${lastCode}` : ""})
+          </span>
+        </div>
+      )}
+
+      {/* Coach Grid Container */}
       <div className="mt-5 overflow-x-auto">
-        <div
-          className="mx-auto grid w-fit gap-2 rounded-xl border border-slate-200 bg-slate-50 p-4"
-          style={{
-            gridTemplateColumns: `repeat(${currentDeck.cols}, minmax(44px, 56px))`,
-          }}
-        >
-          {Array.from({ length: currentDeck.rows * currentDeck.cols }).map((_, idx) => {
-            const row = Math.floor(idx / currentDeck.cols) + 1;
-            const col = (idx % currentDeck.cols) + 1;
-            const cell = currentDeck.cells.find(
-              (c) => c.row === row && c.col === col,
-            );
+        <div className="mx-auto w-fit min-w-[320px] rounded-[8px] border border-border bg-surface-low p-4 sm:p-5 dark:bg-background">
+          {/* Front / Entrance / Driver Header */}
+          <div className="mb-3 flex items-center justify-between gap-4 border-b border-dashed border-border pb-3">
+            <span className="inline-flex items-center gap-1.5 rounded-[4px] bg-secondary-container px-2.5 py-1 text-[11px] font-semibold text-on-secondary-container">
+              <DoorOpen className="h-3.5 w-3.5" />
+              Entrance / Exit
+            </span>
+            <span className="text-[11px] font-semibold text-muted-foreground">
+              Front
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-border bg-card px-3 py-1 text-[11px] font-semibold text-on-surface-variant">
+              Driver
+              <Gauge className="h-3.5 w-3.5" />
+            </span>
+          </div>
 
-            if (!cell || cell.type === "empty" || cell.type === "aisle") {
-              return <div key={`${row}-${col}`} className="h-11" />;
-            }
+          {/* Seat / Berth Rows */}
+          <div className="space-y-2.5">
+            {Array.from({ length: currentDeck.rows - startRow + 1 }).map((_, rIdx) => {
+              const row = startRow + rIdx;
+              const isFirstSeatRow = rIdx === 0;
 
-            if (cell.type === "driver") {
               return (
                 <div
-                  key={`${row}-${col}`}
-                  title="Driver"
-                  className="flex h-11 flex-col items-center justify-center rounded-lg border border-slate-200 bg-slate-100 text-[10px] font-medium text-slate-500"
+                  key={row}
+                  className="grid items-center gap-2"
+                  style={{
+                    gridTemplateColumns: `repeat(${currentDeck.cols}, minmax(${
+                      isSleeperDeck ? "76px" : "56px"
+                    }, ${isSleeperDeck ? "96px" : "70px"}))`,
+                  }}
                 >
-                  <Gauge className="h-3.5 w-3.5" />
-                  <span>Driver</span>
+                  {Array.from({ length: currentDeck.cols }).map((__, cIdx) => {
+                    const col = cIdx + 1;
+                    const cell = currentDeck.cells.find(
+                      (c) => c.row === row && c.col === col,
+                    );
+
+                    if (!cell || cell.type === "empty" || cell.type === "aisle") {
+                      return (
+                        <div
+                          key={`${row}-${col}`}
+                          className="flex h-10 items-center justify-center text-[11px] font-medium text-muted-foreground"
+                        >
+                          {cell?.type === "aisle"
+                            ? isFirstSeatRow
+                              ? "Aisle"
+                              : "·"
+                            : ""}
+                        </div>
+                      );
+                    }
+
+                    if (cell.type === "stairs") {
+                      return (
+                        <div
+                          key={`${row}-${col}`}
+                          className="flex h-10 items-center justify-center gap-1 rounded-[6px] border border-dashed border-border bg-card text-[10px] font-medium text-muted-foreground"
+                        >
+                          <Footprints className="h-3 w-3" />
+                          <span>Stairs</span>
+                        </div>
+                      );
+                    }
+
+                    if (cell.type === "driver" || cell.type === "door") {
+                      return (
+                        <div
+                          key={`${row}-${col}`}
+                          className="flex h-10 items-center justify-center rounded-[6px] border border-border bg-card text-[10px] font-medium text-muted-foreground"
+                        >
+                          {cell.type === "driver" ? "Driver" : "Door"}
+                        </div>
+                      );
+                    }
+
+                    const code = cell.code || "";
+                    const seatInfo = inventoryMap.get(code);
+                    const status = seatInfo?.status || "available";
+                    const isSelected = selectedCodes.includes(code);
+                    const isAvailable = status === "available";
+                    const isBerth =
+                      cell.type === "single_berth" || cell.type === "double_berth";
+
+                    let tileClass =
+                      "border-border bg-card text-foreground hover:border-primary hover:bg-primary/5 dark:bg-surface-elevated dark:hover:bg-primary/15";
+                    let pillowClass = "bg-border dark:bg-muted-foreground/40";
+
+                    if (isSelected) {
+                      tileClass =
+                        "border-primary bg-primary text-primary-foreground shadow-sm";
+                      pillowClass = "bg-primary-foreground/50";
+                    } else if (status === "reserved") {
+                      tileClass =
+                        "border-amber-400/70 bg-tertiary-container text-on-tertiary-container cursor-not-allowed";
+                      pillowClass = "bg-amber-600/60 dark:bg-amber-400/60";
+                    } else if (status === "booked") {
+                      tileClass =
+                        "border-border bg-muted text-muted-foreground cursor-not-allowed opacity-85";
+                      pillowClass = "bg-muted-foreground/40";
+                    } else if (status === "locked") {
+                      tileClass =
+                        "border-destructive/50 bg-destructive/15 text-destructive cursor-not-allowed";
+                      pillowClass = "bg-destructive/50";
+                    }
+
+                    return (
+                      <button
+                        key={`${row}-${col}`}
+                        type="button"
+                        disabled={!isAvailable}
+                        onClick={() => onToggleSeat(code)}
+                        title={`${code} · ${status}${
+                          seatInfo ? ` · ${formatBDT(seatInfo.fare)}` : ""
+                        }`}
+                        className={`flex flex-col items-center justify-center rounded-[6px] border font-mono text-xs font-semibold transition-colors ${
+                          isBerth ? "h-14 gap-1.5" : "h-10"
+                        } ${tileClass}`}
+                      >
+                        {isBerth && (
+                          <span className={`h-1.5 w-7 rounded-full ${pillowClass}`} />
+                        )}
+                        <span>{code}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               );
-            }
-
-            if (cell.type === "door") {
-              return (
-                <div
-                  key={`${row}-${col}`}
-                  title="Door"
-                  className="flex h-11 flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 text-[10px] text-slate-500"
-                >
-                  <DoorOpen className="h-3.5 w-3.5" />
-                  <span>Door</span>
-                </div>
-              );
-            }
-
-            if (cell.type === "stairs") {
-              return (
-                <div
-                  key={`${row}-${col}`}
-                  title="Stairs"
-                  className="flex h-11 flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 text-[10px] text-slate-500"
-                >
-                  <Footprints className="h-3.5 w-3.5" />
-                  <span>Stairs</span>
-                </div>
-              );
-            }
-
-            const code = cell.code || "";
-            const seatInfo = inventoryMap.get(code);
-            const status = seatInfo?.status || "available";
-            const isSelected = selectedCodes.includes(code);
-            const isAvailable = status === "available";
-            const isBerth =
-              cell.type === "single_berth" || cell.type === "double_berth";
-
-            let styleClass =
-              "border-teal-600 bg-white text-slate-800 hover:bg-teal-50";
-            if (isSelected) {
-              styleClass = "border-teal-700 bg-teal-700 text-white shadow-sm";
-            } else if (status === "reserved") {
-              styleClass =
-                "border-amber-300 bg-amber-100 text-amber-800 cursor-not-allowed";
-            } else if (status === "booked") {
-              styleClass =
-                "border-slate-200 bg-slate-200 text-slate-400 cursor-not-allowed";
-            } else if (status === "locked") {
-              styleClass =
-                "border-rose-200 bg-rose-100 text-rose-500 cursor-not-allowed";
-            }
-
-            return (
-              <button
-                key={`${row}-${col}`}
-                type="button"
-                disabled={!isAvailable}
-                onClick={() => onToggleSeat(code)}
-                title={`${code} · ${status}${seatInfo ? ` · ${formatBDT(seatInfo.fare)}` : ""}`}
-                className={`flex h-11 flex-col items-center justify-center rounded-lg border text-[11px] font-semibold transition ${styleClass}`}
-              >
-                {isBerth ? (
-                  <BedDouble className="h-3.5 w-3.5" />
-                ) : (
-                  <Armchair className="h-3.5 w-3.5" />
-                )}
-                <span>{code}</span>
-              </button>
-            );
-          })}
+            })}
+          </div>
         </div>
       </div>
     </div>

@@ -42,7 +42,7 @@ export function Navbar() {
   const navItems = [
     { label: "Home", href: "/" },
     { label: "Book Tickets", href: "/trips" },
-    { label: "Bus Operators", href: "/#operators" },
+    { label: "Bus Operators", href: "/operators" },
     { label: "About", href: "/#travel-with-us" },
   ];
 
