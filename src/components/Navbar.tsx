@@ -1,16 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Bus, Globe, LogOut, Menu, Moon, Sun, User, X } from "lucide-react";
-import { signOut, useSession } from "@/lib/auth-client";
-import { Button } from "@/components/ui/button";
+import { Bus, Globe, Menu, Moon, Sun, X } from "lucide-react";
+import { useSession } from "@/lib/auth-client";
+
+function getDashboardHref(role?: string): string {
+  if (role === "admin") return "/dashboard/admin";
+  if (role === "operator") return "/dashboard/operator";
+  return "/dashboard/passenger";
+}
 
 export function Navbar() {
   const pathname = usePathname();
-  const router = useRouter();
   const { data: session, isPending } = useSession();
+
+  if (pathname.startsWith("/dashboard")) {
+    return null;
+  }
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [lang, setLang] = useState<"en" | "bn">("en");
@@ -32,12 +40,13 @@ export function Navbar() {
     setIsDark(next);
   };
 
-  const handleSignOut = async () => {
-    await signOut();
-    setMobileOpen(false);
-    router.push("/");
-    router.refresh();
-  };
+  const userRole = (session?.user as { role?: string } | undefined)?.role;
+  const dashboardHref = getDashboardHref(userRole);
+  const avatarInitial = (
+    session?.user?.name?.trim()?.[0] ||
+    session?.user?.email?.trim()?.[0] ||
+    "U"
+  ).toUpperCase();
 
   const navItems = [
     { label: "Home", href: "/" },
@@ -108,21 +117,22 @@ export function Navbar() {
           {isPending ? (
             <span className="px-2 text-xs text-muted-foreground">...</span>
           ) : session?.user ? (
-            <div className="flex items-center gap-2">
-              <div className="flex h-9 items-center gap-2 rounded-[6px] border border-border bg-muted/60 px-3 text-sm font-medium text-foreground">
-                <User className="h-4 w-4 text-[#173B63] dark:text-[#93C5FD]" />
-                <span>{session.user.name}</span>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleSignOut}
-                className="h-9 rounded-[6px]"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                Sign Out
-              </Button>
-            </div>
+            <Link
+              href={dashboardHref}
+              title={session.user.name || "Go to Dashboard"}
+              aria-label="Open Dashboard"
+              className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-border bg-primary text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90"
+            >
+              {session.user.image ? (
+                <img
+                  src={session.user.image}
+                  alt={session.user.name || "Profile"}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <span>{avatarInitial}</span>
+              )}
+            </Link>
           ) : (
             <>
               <Link
@@ -141,14 +151,34 @@ export function Navbar() {
           )}
         </div>
 
-        <button
-          type="button"
-          className="rounded-[6px] p-2 text-foreground hover:bg-muted md:hidden"
-          onClick={() => setMobileOpen((prev) => !prev)}
-          aria-label="Toggle navigation"
-        >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        <div className="flex items-center gap-2 md:hidden">
+          {session?.user && (
+            <Link
+              href={dashboardHref}
+              title={session.user.name || "Go to Dashboard"}
+              aria-label="Open Dashboard"
+              className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-border bg-primary text-xs font-bold text-primary-foreground transition-opacity hover:opacity-90"
+            >
+              {session.user.image ? (
+                <img
+                  src={session.user.image}
+                  alt={session.user.name || "Profile"}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <span>{avatarInitial}</span>
+              )}
+            </Link>
+          )}
+          <button
+            type="button"
+            className="rounded-[6px] p-2 text-foreground hover:bg-muted"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            aria-label="Toggle navigation"
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </div>
 
       {mobileOpen && (
@@ -182,31 +212,26 @@ export function Navbar() {
                 {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
               </button>
             </div>
-            <hr className="border-border" />
-            {session?.user ? (
-              <div className="flex items-center justify-between">
-                <span>{session.user.name}</span>
-                <Button variant="outline" size="sm" onClick={handleSignOut}>
-                  Sign Out
-                </Button>
-              </div>
-            ) : (
-              <div className="flex gap-2">
-                <Link
-                  href="/login"
-                  onClick={() => setMobileOpen(false)}
-                  className="flex-1 rounded-[6px] border border-border py-2 text-center"
-                >
-                  Login
-                </Link>
-                <Link
-                  href="/register"
-                  onClick={() => setMobileOpen(false)}
-                  className="flex-1 rounded-[6px] bg-[#173B63] py-2 text-center text-white"
-                >
-                  Create Account
-                </Link>
-              </div>
+            {!session?.user && (
+              <>
+                <hr className="border-border" />
+                <div className="flex gap-2">
+                  <Link
+                    href="/login"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex-1 rounded-[6px] border border-border py-2 text-center"
+                  >
+                    Login
+                  </Link>
+                  <Link
+                    href="/register"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex-1 rounded-[6px] bg-[#173B63] py-2 text-center text-white"
+                  >
+                    Create Account
+                  </Link>
+                </div>
+              </>
             )}
           </div>
         </div>

@@ -155,3 +155,26 @@ export function fetchPublicCompanies(params?: { search?: string; coachType?: str
 export function fetchPublicCompanyById(idOrSlug: string) {
   return apiFetch<PublicCompanyDetail>(`/api/companies/public/${idOrSlug}`);
 }
+
+export function registerCompany(payload: {
+  name: string;
+  email: string;
+  phone: string;
+  address?: string;
+  description?: string;
+}) {
+  return apiFetch<{
+    company: { _id: string; name: string; slug: string; status: string };
+    registrationMode: "demo" | "production";
+    rolePromoted: boolean;
+  }>("/api/companies/register", {
+    method: "POST",
+    auth: true,
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchMyBookings(category?: "upcoming" | "completed" | "cancelled" | "pending") {
+  const query = category ? `?category=${category}` : "";
+  return apiFetch<BookingRecord[]>(`/api/bookings/my${query}`, { auth: true });
+}
